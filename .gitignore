@@ -1,0 +1,33 @@
+# Dependencies & Build Artifacts
+node_modules/
+webapp/frontend/dist/
+Smart-Bus-Pass-Demo-FIXED/target/
+**/target/
+
+# Runtime SQLite Databases & Generated QR Assets
+database/
+Smart-Bus-Pass-Demo-FIXED/database/
+demo-output/
+Smart-Bus-Pass-Demo-FIXED/demo-output/
+*.db
+*.db-wal
+*.db-shm
+
+# Reports, Guides & Local Documentation Generation Scratch Files
+*.docx
+*.pdf
+*.py
+convert_to_pdf.ps1
+extracted_pdf_text.txt
+PROJECT-EXPLANATION-GUIDE.md
+open-presentation.bat
+.docx_media_inspect/
+.pdf_media_inspect/
+__pycache__/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

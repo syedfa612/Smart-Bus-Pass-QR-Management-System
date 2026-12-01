@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Public Transport - Feedback & Route Issue Reporting System</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Top App Navigation -->
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="16" rx="3"></rect>
+          <path d="M3 11h18"></path>
+          <path d="M7 19v2"></path>
+          <path d="M17 19v2"></path>
+          <circle cx="7.5" cy="15.5" r="1.5"></circle>
+          <circle cx="16.5" cy="15.5" r="1.5"></circle>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">TRANSIT HUB</div>
+        <div class="brand-sub">Smart Public Transport & Route Reporting</div>
+      </div>
+    </div>
+
+    <!-- Role Switcher Tabs -->
+    <div class="role-switcher">
+      <button class="role-tab active" onclick="switchRole('commuter')">Commuter Portal</button>
+      <button class="role-tab" onclick="switchRole('conductor')">Conductor Scanner</button>
+      <button class="role-tab" onclick="switchRole('admin')">Admin Control Room</button>
+    </div>
+
+    <div class="user-pill">
+      <div class="user-avatar" id="userAvatar">HK</div>
+      <div class="user-meta">
+        <div class="user-name" id="userName">Harshith Kumar</div>
+        <div class="user-role" id="userRole">Commuter · Active Pass</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Advisory Ticker -->
+  <div class="advisory-ticker" id="advisoryTicker">
+    <div class="advisory-badge">
+      <span class="pulsing-dot"></span>
+      LIVE DISRUPTION ADVISORY
+    </div>
+    <div class="advisory-text" id="advisoryText">
+      <strong>Silk Board Junction Flyover:</strong> High Traffic Delay (Water-logging on Outer Ring Road causing 35 min bus delay) — Status: <span class="tag-status status-investigating">INVESTIGATING</span>
+    </div>
+    <button class="ticker-btn" onclick="openModal('reportModal')">+ Report Delay</button>
+  </div>
+
+  <!-- Main Container -->
+  <main class="dashboard-body">
+    <!-- COMMUTER VIEW -->
+    <div id="view-commuter" class="view-panel active">
+      <!-- KPI Stats Row -->
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-label">Passenger</div>
+          <div class="kpi-val">Harshith Kumar</div>
+          <div class="kpi-hint">ID: STU-2026-088</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Active Pass</div>
+          <div class="kpi-val">BP202611202555100</div>
+          <div class="kpi-hint">Monthly Pass · Valid till 21 Dec 2026</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Corridor Route</div>
+          <div class="kpi-val">Kengeri ➔ Majestic</div>
+          <div class="kpi-hint">Boarding Status: Approved</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-label">My Reports</div>
+          <div class="kpi-val">2 Incidents</div>
+          <div class="kpi-hint">1 Resolved · 1 Investigating</div>
+        </div>
+      </div>
+
+      <!-- Main Layout: Map & Passes -->
+      <div class="two-col-layout">
+        <!-- Interactive Network Canvas -->
+        <div class="card map-card">
+          <div class="card-head">
+            <h3>Bengaluru Transit Network (Live Animated)</h3>
+            <span class="live-indicator"><span class="green-dot"></span> 4 Buses Active</span>
+          </div>
+          <canvas id="mapCanvas" width="560" height="340"></canvas>
+          <div class="map-legend">
+            <span><span class="leg-dot blue"></span> Transit Node</span>
+            <span><span class="leg-line blue"></span> Corridor Line</span>
+            <span><span class="leg-dot orange"></span> In-Transit Bus</span>
+            <span><span class="leg-dot red"></span> Disruption Hotspot</span>
+          </div>
+        </div>
+
+        <!-- Action Drawer & Digital Pass -->
+        <div class="card pass-card">
+          <div class="card-head">
+            <h3>Digital Smart Pass</h3>
+            <button class="btn-primary-sm" onclick="openModal('qrModal')">Enlarge QR</button>
+          </div>
+          <div class="ticket-visual">
+            <div class="ticket-top">
+              <div class="ticket-badge">SMART TRANSIT PASS</div>
+              <h4>Harshith Kumar</h4>
+              <p>Kengeri Bus Stand ➔ Majestic (KBS)</p>
+            </div>
+            <div class="ticket-body">
+              <div class="qr-mock"></div>
+              <div class="ticket-code">BP202611202555100</div>
+              <div class="ticket-valid">VALID TILL 21 DEC 2026 · FARE PAID</div>
+            </div>
+          </div>
+          <div class="quick-actions-row">
+            <button class="action-btn" onclick="openModal('reportModal')">
+              <span class="act-icon">🚨</span> Report Route Delay
+            </button>
+            <button class="action-btn" onclick="openModal('feedbackModal')">
+              <span class="act-icon">⭐</span> Rate Commute
+            </button>
+            <button class="action-btn" onclick="openModal('lostModal')">
+              <span class="act-icon">🎒</span> Lost Property
+            </button>
+            <button class="action-btn danger" onclick="openModal('sosModal')">
+              <span class="act-icon">🆘</span> Emergency SOS
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Incidents Table -->
+      <div class="card full-card">
+        <div class="card-head">
+          <h3>Active Corridor Disruptions & Commuter Reports</h3>
+          <div class="filter-pills">
+            <button class="pill active" onclick="filterTable('ALL')">All (4)</button>
+            <button class="pill" onclick="filterTable('TRAFFIC')">Traffic (2)</button>
+            <button class="pill" onclick="filterTable('BREAKDOWN')">Breakdowns (1)</button>
+            <button class="pill" onclick="filterTable('OVERCROWDING')">Overcrowding (1)</button>
+          </div>
+        </div>
+        <table class="data-table" id="issuesTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Corridor Route</th>
+              <th>Category</th>
+              <th>Severity</th>
+              <th>Stop Landmark</th>
+              <th>Reported By</th>
+              <th>Status</th>
+              <th>Resolution Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>#101</td>
+              <td>Electronic City ➔ Silk Board</td>
+              <td>Traffic Delay</td>
+              <td><span class="badge badge-high">HIGH</span></td>
+              <td>Silk Board Flyover</td>
+              <td>Harshith (Commuter)</td>
+              <td><span class="badge badge-investigating">INVESTIGATING</span></td>
+              <td>Traffic police notified. Standby shuttle dispatched.</td>
+            </tr>
+            <tr>
+              <td>#102</td>
+              <td>Whitefield ITPL ➔ KR Puram</td>
+              <td>Overcrowding</td>
+              <td><span class="badge badge-medium">MEDIUM</span></td>
+              <td>ITPL Main Gate</td>
+              <td>Harshith (Commuter)</td>
+              <td><span class="badge badge-reported">REPORTED</span></td>
+              <td>Under inspection for frequency increase.</td>
+            </tr>
+            <tr>
+              <td>#103</td>
+              <td>Airport ➔ Mekhri Circle</td>
+              <td>Bus Breakdown</td>
+              <td><span class="badge badge-critical">CRITICAL</span></td>
+              <td>Mekhri Underpass</td>
+              <td>Ramesh B (Conductor)</td>
+              <td><span class="badge badge-resolved">RESOLVED</span></td>
+              <td>Replacement Volvo bus dispatched from KBS. Cleared.</td>
+            </tr>
+            <tr>
+              <td>#104</td>
+              <td>Kengeri ➔ Majestic</td>
+              <td>Road Diversion</td>
+              <td><span class="badge badge-low">LOW</span></td>
+              <td>Satellite Town</td>
+              <td>Depot Notice</td>
+              <td><span class="badge badge-resolved">RESOLVED</span></td>
+              <td>Flyover construction diversion signboards placed.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CONDUCTOR VIEW -->
+    <div id="view-conductor" class="view-panel">
+      <div class="conductor-container">
+        <div class="card scan-card">
+          <div class="card-head">
+            <h3>Conductor Pass Verification Terminal</h3>
+            <span class="badge badge-low">Active Route: Silk Board ➔ E-City</span>
+          </div>
+          <div class="scanner-box">
+            <div class="scanner-viewfinder">
+              <div class="laser-line"></div>
+              <div class="qr-target"></div>
+            </div>
+            <div class="manual-input-box">
+              <input type="text" id="manualPassInput" placeholder="Enter or Paste Pass Code (e.g. BP202611202555100)" value="BP202611202555100">
+              <button class="btn-primary" onclick="simulateVerification(true)">Verify Pass</button>
+              <button class="btn-secondary" onclick="simulateVerification(false)">Test Invalid</button>
+            </div>
+          </div>
+          <div class="validation-result success" id="valResult">
+            <div class="res-icon">✓</div>
+            <div class="res-text">
+              <h4>BOARDING APPROVED</h4>
+              <p>Harshith Kumar · Monthly Pass · Valid till 21 Dec 2026</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Crew Quick Actions</h3>
+          </div>
+          <div class="crew-actions-list">
+            <button class="action-btn danger" onclick="openModal('reportModal')">
+              <span class="act-icon">🚨</span> Log Bus Breakdown / Delay on Current Corridor
+            </button>
+            <button class="action-btn" onclick="openModal('lostModal')">
+              <span class="act-icon">🎒</span> Log Passenger Property Found Onboard
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN VIEW -->
+    <div id="view-admin" class="view-panel">
+      <div class="kpi-grid admin-kpis">
+        <div class="kpi-card blue">
+          <div class="kpi-label">Registered Commuters</div>
+          <div class="kpi-val">1,240 Users</div>
+          <div class="kpi-hint">98% Active Accounts</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Active Digital Passes</div>
+          <div class="kpi-val">842 Passes</div>
+          <div class="kpi-hint">₹2,84,500 Revenue</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Open Route Incidents</div>
+          <div class="kpi-val">2 Active</div>
+          <div class="kpi-hint">1 High · 1 Medium</div>
+        </div>
+        <div class="kpi-card gold">
+          <div class="kpi-label">Commuter Satisfaction</div>
+          <div class="kpi-val">4.4 ★</div>
+          <div class="kpi-hint">Based on 184 ratings</div>
+        </div>
+      </div>
+
+      <div class="card full-card">
+        <div class="card-head">
+          <h3>Smart Corridor Reliability Health Index</h3>
+          <span class="live-indicator"><span class="green-dot"></span> Live Telematics</span>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Corridor</th>
+              <th>Avg Rating</th>
+              <th>Total Reviews</th>
+              <th>Open Incidents</th>
+              <th>Reliability Index</th>
+              <th>Health Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Kengeri ➔ Majestic (KBS)</strong></td>
+              <td>4.8 ★</td>
+              <td>42 Reviews</td>
+              <td>0</td>
+              <td>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar green" style="width: 96%;"></div>
+                </div>
+              </td>
+              <td><span class="badge badge-resolved">96% Healthy</span></td>
+            </tr>
+            <tr>
+              <td><strong>Yelahanka ➔ Hebbal Flyover</strong></td>
+              <td>4.5 ★</td>
+              <td>28 Reviews</td>
+              <td>0</td>
+              <td>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar green" style="width: 92%;"></div>
+                </div>
+              </td>
+              <td><span class="badge badge-resolved">92% Healthy</span></td>
+            </tr>
+            <tr>
+              <td><strong>Whitefield ➔ KR Puram</strong></td>
+              <td>3.8 ★</td>
+              <td>34 Reviews</td>
+              <td>1</td>
+              <td>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar amber" style="width: 72%;"></div>
+                </div>
+              </td>
+              <td><span class="badge badge-investigating">72% Moderate</span></td>
+            </tr>
+            <tr>
+              <td><strong>Electronic City ➔ Silk Board</strong></td>
+              <td>2.4 ★</td>
+              <td>51 Reviews</td>
+              <td>2</td>
+              <td>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar red" style="width: 44%;"></div>
+                </div>
+              </td>
+              <td><span class="badge badge-critical">44% Disrupted</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODALS -->
+
+  <!-- Report Issue Modal -->
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div>
+          <h3>Report Route Issue / Delay</h3>
+          <p>Dispatched immediately to Transit Control & all commuters</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('reportModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>Affected Bus Corridor</label>
+        <select id="issueRoute">
+          <option>Electronic City Phase 1 -> Silk Board Junction</option>
+          <option>Kengeri Bus Stand -> Majestic (KBS)</option>
+          <option>Whitefield ITPL Gate -> KR Puram Railway Station</option>
+          <option>Kempegowda International Airport -> Mekhri Circle</option>
+        </select>
+
+        <label>Incident Category</label>
+        <select id="issueCategory">
+          <option>Traffic Delay / Heavy Bottleneck</option>
+          <option>Bus Breakdown / Mechanical Failure</option>
+          <option>Severe Overcrowding / Cannot Board</option>
+          <option>Road Blockage / Route Diversion</option>
+          <option>Skipped Bus Stop</option>
+        </select>
+
+        <label>Severity Level</label>
+        <select id="issueSeverity">
+          <option>MEDIUM</option>
+          <option>HIGH</option>
+          <option>CRITICAL</option>
+          <option>LOW</option>
+        </select>
+
+        <label>Nearest Stop / Landmark</label>
+        <input type="text" id="issueStop" placeholder="e.g. Silk Board flyover underpass">
+
+        <label>Detailed Description</label>
+        <textarea id="issueDesc" rows="3" placeholder="Describe delay, cause, and approximate waiting time..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('reportModal')">Cancel</button>
+        <button class="btn-primary" onclick="submitIssue()">Dispatch Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Modal -->
+  <div class="modal-backdrop" id="feedbackModal">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div>
+          <h3>Rate Commute Experience</h3>
+          <p>Multi-metric satisfaction ratings for transit quality</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('feedbackModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>Corridor Traveled</label>
+        <select>
+          <option>Kengeri Bus Stand -> Majestic (KBS)</option>
+          <option>Electronic City Phase 1 -> Silk Board Junction</option>
+          <option>Whitefield ITPL Gate -> KR Puram Railway Station</option>
+        </select>
+
+        <label>Quality Dimension</label>
+        <select>
+          <option>Punctuality & Timeliness</option>
+          <option>Bus Cleanliness & Hygiene</option>
+          <option>Staff / Conductor Courtesy</option>
+          <option>Driving Safety & Road Discipline</option>
+          <option>General Ride Comfort</option>
+        </select>
+
+        <label>Interactive Star Rating (Click star)</label>
+        <div class="interactive-stars" id="starWidget">
+          <span class="star" onclick="setStar(1)">★</span>
+          <span class="star" onclick="setStar(2)">★</span>
+          <span class="star" onclick="setStar(3)">★</span>
+          <span class="star" onclick="setStar(4)">★</span>
+          <span class="star active" onclick="setStar(5)">★</span>
+          <span class="star-rating-label" id="starLabel">5 / 5 - Outstanding Ride</span>
+        </div>
+
+        <label>Your Comments & Suggestions</label>
+        <textarea rows="3" placeholder="Write feedback for the crew and depot authority..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('feedbackModal')">Cancel</button>
+        <button class="btn-primary" onclick="submitFeedback()">Submit Rating</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Emergency SOS Modal -->
+  <div class="modal-backdrop" id="sosModal">
+    <div class="modal-window danger-modal">
+      <div class="modal-header danger">
+        <div>
+          <h3>CRITICAL EMERGENCY SOS</h3>
+          <p>Immediate safety alert broadcast to Transit Control</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('sosModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box-red">
+          <strong>WARNING:</strong> Triggering SOS notifies Central Dispatch, nearest transit crew, and emergency services immediately.
+        </div>
+        <label>Nature of Emergency</label>
+        <select>
+          <option>Medical Emergency Onboard</option>
+          <option>Harassment / Women Safety Threat</option>
+          <option>Reckless / Dangerous Speeding</option>
+          <option>Vehicle Smoke / Fire / Accident</option>
+        </select>
+        <label>Current Location / Stop Landmark</label>
+        <input type="text" placeholder="e.g. Near Mekhri Circle flyover">
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('sosModal')">Cancel</button>
+        <button class="btn-danger" onclick="triggerSos()">DISPATCH EMERGENCY SOS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Modal -->
+  <div class="modal-backdrop" id="qrModal">
+    <div class="modal-window modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3>Digital Transit Pass QR</h3>
+          <p>Scan with Conductor terminal for boarding</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('qrModal')">✕</button>
+      </div>
+      <div class="modal-body text-center">
+        <div class="big-qr-mock"></div>
+        <h4>Harshith Kumar</h4>
+        <p class="text-muted">Kengeri Stand ➔ Majestic (KBS)</p>
+        <div class="ticket-code">BP202611202555100</div>
+        <div class="tag-status status-resolved">VALID & ACTIVE</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" onclick="closeModal('qrModal')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lost & Found Modal -->
+  <div class="modal-backdrop" id="lostModal">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div>
+          <h3>Report Lost Property</h3>
+          <p>Posted to depot custody and conductor bulletin</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('lostModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>Corridor where lost</label>
+        <select>
+          <option>Kengeri Bus Stand -> Majestic (KBS)</option>
+          <option>Whitefield ITPL Gate -> KR Puram</option>
+          <option>Electronic City -> Silk Board</option>
+        </select>
+        <label>Item Name</label>
+        <input type="text" placeholder="e.g. Black Lenovo Laptop Bag">
+        <label>Category</label>
+        <select>
+          <option>Bag / Backpack</option>
+          <option>ID Card / Wallet</option>
+          <option>Electronics / Phone</option>
+          <option>Books / Documents</option>
+          <option>Other</option>
+        </select>
+        <label>Contact Info</label>
+        <input type="text" value="Harshith Kumar (9845012345)">
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('lostModal')">Cancel</button>
+        <button class="btn-primary" onclick="submitLost()">Post to Depot Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toastNotification">
+    <span id="toastText">Action completed successfully.</span>
+  </div>
+
+  <script>
+    // Role switcher
+    function switchRole(role) {
+      document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.view-panel').forEach(v => v.classList.remove('active'));
+      
+      if (role === 'commuter') {
+        document.querySelectorAll('.role-tab')[0].classList.add('active');
+        document.getElementById('view-commuter').classList.add('active');
+        document.getElementById('userAvatar').innerText = 'HK';
+        document.getElementById('userName').innerText = 'Harshith Kumar';
+        document.getElementById('userRole').innerText = 'Commuter · Active Pass';
+      } else if (role === 'conductor') {
+        document.querySelectorAll('.role-tab')[1].classList.add('active');
+        document.getElementById('view-conductor').classList.add('active');
+        document.getElementById('userAvatar').innerText = 'RB';
+        document.getElementById('userName').innerText = 'Ramesh B';
+        document.getElementById('userRole').innerText = 'Bus Conductor · Line #356';
+      } else {
+        document.querySelectorAll('.role-tab')[2].classList.add('active');
+        document.getElementById('view-admin').classList.add('active');
+        document.getElementById('userAvatar').innerText = 'AD';
+        document.getElementById('userName').innerText = 'Admin Authority';
+        document.getElementById('userRole').innerText = 'Transit Director · Full Control';
+      }
+    }
+
+    // Modal helpers
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    // Toast
+    function showToast(msg) {
+      const t = document.getElementById('toastNotification');
+      document.getElementById('toastText').innerText = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    function submitIssue() {
+      const stop = document.getElementById('issueStop').value || 'Corridor Junction';
+      const cat = document.getElementById('issueCategory').value;
+      closeModal('reportModal');
+      showToast('Incident reported: ' + cat + ' near ' + stop + '. Central dispatch informed.');
+    }
+
+    function submitFeedback() {
+      closeModal('feedbackModal');
+      showToast('Thank you! Your commute rating was recorded.');
+    }
+
+    function triggerSos() {
+      closeModal('sosModal');
+      showToast('🚨 CRITICAL EMERGENCY SOS DISPATCHED TO TRANSIT CONTROL ROOM!');
+    }
+
+    function submitLost() {
+      closeModal('lostModal');
+      showToast('Lost item registered with Central Depot Custody.');
+    }
+
+    // Star widget
+    let currentRating = 5;
+    function setStar(r) {
+      currentRating = r;
+      const stars = document.querySelectorAll('#starWidget .star');
+      stars.forEach((s, i) => {
+        if (i < r) s.classList.add('active');
+        else s.classList.remove('active');
+      });
+      const lbls = [
+        '1 / 5 - Poor Commute',
+        '2 / 5 - Below Average',
+        '3 / 5 - Acceptable Ride',
+        '4 / 5 - Good & Smooth',
+        '5 / 5 - Outstanding Ride!'
+      ];
+      document.getElementById('starLabel').innerText = lbls[r - 1];
+    }
+
+    // Conductor test verification
+    function simulateVerification(valid) {
+      const res = document.getElementById('valResult');
+      if (valid) {
+        res.className = 'validation-result success';
+        res.innerHTML = `
+          <div class="res-icon">✓</div>
+          <div class="res-text">
+            <h4>BOARDING APPROVED</h4>
+            <p>Harshith Kumar · Monthly Pass · Valid till 21 Dec 2026</p>
+          </div>
+        `;
+        showToast('✓ Pass Verified: Boarding Approved');
+      } else {
+        res.className = 'validation-result error';
+        res.innerHTML = `
+          <div class="res-icon">✕</div>
+          <div class="res-text">
+            <h4>INVALID PASS / ACCESS DENIED</h4>
+            <p>Pass not found or expired. Collect standard ticket.</p>
+          </div>
+        `;
+        showToast('✕ Validation Failed: Invalid Pass');
+      }
+    }
+
+    // Interactive animated map
+    const canvas = document.getElementById('mapCanvas');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      const stops = [
+        {name: "Yelahanka", x: 0.10, y: 0.10},
+        {name: "Hebbal", x: 0.22, y: 0.22},
+        {name: "Mekhri", x: 0.32, y: 0.34},
+        {name: "Yeshwanthpur", x: 0.20, y: 0.44},
+        {name: "Majestic", x: 0.38, y: 0.52},
+        {name: "Shivajinagar", x: 0.50, y: 0.40},
+        {name: "KR Puram", x: 0.70, y: 0.36},
+        {name: "Whitefield", x: 0.88, y: 0.40},
+        {name: "Silk Board", x: 0.62, y: 0.64},
+        {name: "Electronic City", x: 0.72, y: 0.84},
+        {name: "Kengeri", x: 0.15, y: 0.64},
+        {name: "JP Nagar", x: 0.38, y: 0.80}
+      ];
+
+      const edges = [
+        [0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],
+        [4,10],[4,8],[8,9],[5,8],[2,4],[6,8],[10,11],[11,8]
+      ];
+
+      let buses = [
+        {edge: 7, prog: 0.2, speed: 0.007, col: "#1872b8"},
+        {edge: 9, prog: 0.6, speed: 0.006, col: "#10955d"},
+        {edge: 4, prog: 0.4, speed: 0.008, col: "#f5930a"},
+        {edge: 6, prog: 0.7, speed: 0.005, col: "#8c3cb4"}
+      ];
+
+      let pulse = 0;
+
+      function drawMap() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const w = canvas.width, h = canvas.height;
+
+        pulse += 0.08;
+
+        // Lines
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = "round";
+        edges.forEach((e, idx) => {
+          const u = stops[e[0]], v = stops[e[1]];
+          ctx.strokeStyle = idx % 2 === 0 ? "#1872b8" : "#10955d";
+          ctx.beginPath();
+          ctx.moveTo(u.x * w, u.y * h);
+          ctx.lineTo(v.x * w, v.y * h);
+          ctx.stroke();
+        });
+
+        // Moving buses
+        buses.forEach(b => {
+          b.prog += b.speed;
+          if (b.prog > 1) b.prog = 0;
+          const u = stops[edges[b.edge][0]], v = stops[edges[b.edge][1]];
+          const bx = (u.x + (v.x - u.x) * b.prog) * w;
+          const by = (u.y + (v.y - u.y) * b.prog) * h;
+
+          ctx.fillStyle = b.col;
+          ctx.beginPath();
+          ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(bx, by, 2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Incident Hotspot Pulse (Silk Board index 8)
+        const sb = stops[8];
+        const rPulse = 10 + Math.sin(pulse) * 6;
+        ctx.strokeStyle = "rgba(220, 38, 38, 0.6)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sb.x * w, sb.y * h, rPulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Nodes
+        stops.forEach((s, idx) => {
+          const px = s.x * w, py = s.y * h;
+          const isHotspot = (idx === 8 || idx === 7);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(px, py, 7, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = isHotspot ? "#dc2626" : "#0f172a";
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "bold 10px Segoe UI, sans-serif";
+          ctx.fillText(s.name, px + 10, py + 4);
+        });
+
+        requestAnimationFrame(drawMap);
+      }
+
+      requestAnimationFrame(drawMap);
+    }
+  </script>
+</body>
+</html>
